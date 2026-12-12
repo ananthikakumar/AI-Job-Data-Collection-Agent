@@ -1,0 +1,339 @@
+{
+  "name": "Workflow 1: Job Data Collection Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -336,
+        -16
+      ],
+      "id": "40a57186-4f1d-455b-8811-43c0cd47527e",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://remotive.com/api/remote-jobs",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "search",
+              "value": "Java"
+            },
+            {
+              "name": "limit",
+              "value": "50"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -128,
+        -16
+      ],
+      "id": "4220675a-e250-4b8e-a6e5-f0aa63b511fb",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\n\nconst jobs = response.jobs || [];\n\nif (jobs.length === 0) {\n  return [{\n    json: {\n      message: \"No jobs received from Remotive API\"\n    }\n  }];\n}\n\nreturn jobs.map(job => {\n  return {\n    json: {\n      job_title: job.title || \"Not Available\",\n      company: job.company_name || \"Not Available\",\n      location: job.candidate_required_location || \"Not Specified\",\n      employment_type: job.job_type || \"Not Specified\",\n      tags: Array.isArray(job.tags) ? job.tags.join(\", \") : \"\",\n      job_url: job.url || \"\",\n      description: (job.description || \"\")\n        .replace(/<[^>]*>/g, \" \")\n        .replace(/\\s+/g, \" \")\n        .trim(),\n      salary: job.salary || \"Not Disclosed\",\n      posted_date: job.publication_date || \"\",\n      source: \"Remotive\",\n      collected_at: new Date().toISOString()\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        80,
+        -16
+      ],
+      "id": "732ecaa3-6a5c-475a-978f-de92adbf03e7",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "222331b0-f0c4-485d-9351-b9522b9fba40",
+              "leftValue": "={{ !!$json.job_title }}",
+              "rightValue": "is not empty",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "201c1bb4-607c-4dcb-9739-138077db9adc",
+              "leftValue": "={{ !!$json.job_url }}",
+              "rightValue": "is not empty",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": "=",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        496,
+        -16
+      ],
+      "id": "2bbbdbc7-ea3c-4f89-9ffc-0158f924b31b",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1y7VHl8ljVZPezBqELFQcXhmap84T5QgqqNtAYH3E8uQ/edit?gid=1372475221#gid=1372475221",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1y7VHl8ljVZPezBqELFQcXhmap84T5QgqqNtAYH3E8uQ/edit?gid=1372475221#gid=1372475221",
+          "mode": "url"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "job_title": "=\t{{ $json.job_title }}",
+            "company": "=\t{{ $json.company }}",
+            "location": "=\t{{ $json.location }}",
+            "job_url": "={{ $json.job_url }}",
+            "description": "=\t{{ $json.description }}",
+            "salary": "=\t{{ $json.salary }}",
+            "employment_type": "=\t{{ $json.employment_type }}",
+            "posted_date": "=\t{{ $json.posted_date }}",
+            "source": "=\t{{ $json.source }}",
+            "collected_at": "=\t{{ $json.collected_at }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "job_title",
+              "displayName": "job_title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "location",
+              "displayName": "location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "job_url",
+              "displayName": "job_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "description",
+              "displayName": "description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "salary",
+              "displayName": "salary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "employment_type",
+              "displayName": "employment_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "posted_date",
+              "displayName": "posted_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "collected_at",
+              "displayName": "collected_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        704,
+        -112
+      ],
+      "id": "a48d566c-b98c-4597-ab4d-af02e1c1a138",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "6x7FDINGnetVodOB",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const jobs = $input.all();\n\nconst javaPattern =\n  /\\bjava\\b|spring\\s*boot|spring\\s*framework|spring\\s*mvc|hibernate|j2ee|jdbc/i;\n\nconst allowedLocations = [\n  \"tamil nadu\", \"chennai\", \"coimbatore\", \"erode\",\n  \"tiruppur\", \"salem\", \"madurai\", \"trichy\",\n  \"tiruchirappalli\", \"tirunelveli\", \"vellore\",\n  \"thanjavur\", \"hosur\", \"kanchipuram\", \"dindigul\",\n  \"karur\", \"namakkal\", \"thoothukudi\", \"tuticorin\",\n  \"nagercoil\", \"sivakasi\", \"cuddalore\", \"villupuram\",\n  \"ooty\", \"pollachi\", \"krishnagiri\", \"dharmapuri\",\n  \"tenkasi\", \"pudukkottai\", \"virudhunagar\", \"theni\",\n  \"chengalpattu\", \"tiruvallur\", \"tiruvannamalai\",\n  \"bengaluru\", \"bangalore\"\n];\n\nconst filteredJobs = jobs.filter(item => {\n  const job = item.json;\n\n  const title = (job.job_title || \"\").toLowerCase();\n  const location = (job.location || \"\").toLowerCase();\n\n  const isJavaJob = javaPattern.test(title);\n\n  const isAllowedLocation = allowedLocations.some(city =>\n    location.includes(city)\n  );\n\n  return isJavaJob && isAllowedLocation;\n});\n\nreturn filteredJobs.length\n  ? filteredJobs\n  : [{ json: { message: \"No matching Java jobs found in Tamil Nadu or Bangalore.\" } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        288,
+        -16
+      ],
+      "id": "8ed50ee7-45b6-42e9-b61d-814425cf5d17",
+      "name": "Code in JavaScript1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        []
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "11ae630d-f741-4041-a69a-b4a7f78c444c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ac359cec8d8cd1695eec1c133ee3d7ee11e49654899f0e781e4ae9b494c226a8"
+  },
+  "nodeGroups": [],
+  "id": "UmoOKQO27HIpmfgi",
+  "tags": []
+}
